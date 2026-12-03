@@ -308,3 +308,18 @@ def analyze_message(request: AnalyzerRequest):
     return {
         "analysis": response.choices[0].message.content
     }
+
+
+
+
+
+
+
+
+
+import requests
+
+@app.get("/debug-ip")
+def debug_ip():
+    response = requests.get("https://api.ipify.org", timeout=10)
+    return {"outbound_ip": response.text}
