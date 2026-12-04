@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import SafetyLibrary from './SafetyLibrary'
+import AboutCredits from './AboutCredits'
 
 import {
   ShieldCheck,
@@ -19,7 +20,10 @@ import {
   Menu,
   X,
   FileSearch,
-  ShieldAlert
+  Users,
+  ShieldAlert,
+  Moon,
+  Sun
 } from 'lucide-react'
 
 import './App.css'
@@ -66,6 +70,15 @@ function App() {
 
   // Page navigation
   const [activePage, setActivePage] = useState('chat')
+
+  // Theme preference
+  const [darkMode, setDarkMode] = useState(() => {
+    return localStorage.getItem('upi_theme') === 'dark'
+  })
+
+  useEffect(() => {
+    localStorage.setItem('upi_theme', darkMode ? 'dark' : 'light')
+  }, [darkMode])
 
   // Fraud analyzer states
   const [analyzerText, setAnalyzerText] = useState('')
@@ -134,19 +147,16 @@ function App() {
     saveChat(updatedMessages)
 
     try {
-      const response = await fetch(
-      `${API_BASE_URL}/chat`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            message: value,
-            history: messages
-          })
-        }
-      )
+      const response = await fetch(`${API_BASE_URL}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: value,
+          history: messages
+        })
+      })
 
       if (!response.ok) {
         throw new Error('Backend request failed')
@@ -154,15 +164,15 @@ function App() {
 
       const data = await response.json()
 
-    const finalMessages = [
-  ...updatedMessages,
-  {
-    role: 'assistant',
-    content: data.reply,
-    answerMode: data.answer_mode || 'general_guidance',
-    sources: Array.isArray(data.sources) ? data.sources : []
-  }
-]
+      const finalMessages = [
+        ...updatedMessages,
+        {
+          role: 'assistant',
+          content: data.reply,
+          answerMode: data.answer_mode || 'general_guidance',
+          sources: Array.isArray(data.sources) ? data.sources : []
+        }
+      ]
 
       setMessages(finalMessages)
       saveChat(finalMessages)
@@ -196,18 +206,15 @@ function App() {
     setAnalysisResult('')
 
     try {
-      const response = await fetch(
-      `${API_BASE_URL}/analyze`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            message: value
-          })
-        }
-      )
+      const response = await fetch(`${API_BASE_URL}/analyze`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: value
+        })
+      })
 
       if (!response.ok) {
         throw new Error('Analysis request failed')
@@ -263,8 +270,14 @@ function App() {
     }
   }
 
+  // Navigate between pages
+  const navigateTo = (page) => {
+    setActivePage(page)
+    setSidebarOpen(false)
+  }
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${darkMode ? 'dark-theme' : ''}`}>
 
       {/* Sidebar */}
 
@@ -300,31 +313,45 @@ function App() {
 
         <div className="nav-label">WORKSPACE</div>
 
+        {/* AI Assistant */}
+
         <button
           className={`nav-item ${activePage === 'chat' ? 'active' : ''}`}
-          onClick={() => setActivePage('chat')}
+          onClick={() => navigateTo('chat')}
         >
           <MessageCircle size={18} />
           AI Assistant
         </button>
 
+        {/* Fraud Checker */}
+
         <button
           className={`nav-item ${activePage === 'analyzer' ? 'active' : ''}`}
-          onClick={() => setActivePage('analyzer')}
+          onClick={() => navigateTo('analyzer')}
         >
           <ScanSearch size={18} />
           Fraud checker
         </button>
-<button
-  className={`nav-item ${activePage === 'library' ? 'active' : ''}`}
-  onClick={() => {
-    setActivePage('library')
-    setSidebarOpen(false)
-  }}
->
-  <BookOpen size={18} />
-  Safety library
-</button>
+
+        {/* Safety Library */}
+
+        <button
+          className={`nav-item ${activePage === 'library' ? 'active' : ''}`}
+          onClick={() => navigateTo('library')}
+        >
+          <BookOpen size={18} />
+          Safety library
+        </button>
+
+        {/* About & Credits */}
+
+        <button
+          className={`nav-item ${activePage === 'about' ? 'active' : ''}`}
+          onClick={() => navigateTo('about')}
+        >
+          <Users size={18} />
+          About & Credits
+        </button>
 
         <div className="nav-label history-label">
           RECENT ACTIVITY
@@ -385,19 +412,14 @@ function App() {
             </div>
           </div>
 
-          <button className="nav-item settings">
+          <button
+            className={`nav-item settings ${activePage === 'settings' ? 'active' : ''}`}
+            onClick={() => navigateTo('settings')}
+          >
             <Settings size={18} />
             Settings
           </button>
 
-          <div className="profile">
-            <div className="avatar">U</div>
-
-            <div>
-              <strong>Guest User</strong>
-              <span>Personal workspace</span>
-            </div>
-          </div>
 
         </div>
 
@@ -429,18 +451,21 @@ function App() {
             Workspace <span>/</span>
 
             <strong>
-             {activePage === 'chat'
-  ? 'AI Assistant'
-  : activePage === 'analyzer'
-    ? 'Fraud Checker'
-    : 'Safety Library'}
+              {activePage === 'chat'
+                ? 'AI Assistant'
+                : activePage === 'analyzer'
+                  ? 'Fraud Checker'
+                  : activePage === 'library'
+                    ? 'Safety Library'
+                    : activePage === 'about'
+                      ? 'About & Credits'
+                      : 'Settings'}
             </strong>
           </div>
 
           <div className="topbar-right">
             <span className="online-dot" />
             <span>Assistant ready</span>
-            <div className="top-avatar">U</div>
           </div>
 
         </header>
@@ -449,9 +474,93 @@ function App() {
 
           {/* PAGE SWITCHING */}
 
-         {activePage === 'library' ? (
-  <SafetyLibrary />
-) : activePage === 'analyzer' ? (
+          {activePage === 'settings' ? (
+
+            /* SETTINGS PAGE */
+
+            <section className="settings-page">
+
+              <div className="welcome-tag">
+                <Settings size={15} />
+                PERSONAL PREFERENCES
+              </div>
+
+              <div className="hero">
+                <h1>
+                  Your <span>settings.</span>
+                </h1>
+
+                <p>
+                  Personalise your UPI Safety Coach experience.
+                </p>
+              </div>
+
+              <div className="settings-card">
+
+                <div className="settings-card-heading">
+
+                  <div className="suggestion-icon">
+                    {darkMode ? <Moon size={22} /> : <Sun size={22} />}
+                  </div>
+
+                  <div>
+                    <h3>Appearance</h3>
+                    <p>Choose how UPI Safety Coach looks.</p>
+                  </div>
+
+                </div>
+
+                <div className="setting-option">
+
+                  <div className="setting-description">
+                    <strong>Dark Mode</strong>
+
+                    <p>
+                      Use a darker colour scheme that's easier on the
+                      eyes in low-light environments.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={`theme-toggle ${darkMode ? 'enabled' : ''}`}
+                    role="switch"
+                    aria-checked={darkMode}
+                    aria-label="Toggle dark mode"
+                    onClick={() => setDarkMode(prev => !prev)}
+                  >
+                    <span className="theme-toggle-knob" />
+                  </button>
+
+                </div>
+
+                <div className="theme-status">
+                  {darkMode ? (
+                    <>
+                      <Moon size={15} />
+                      Dark Mode is enabled
+                    </>
+                  ) : (
+                    <>
+                      <Sun size={15} />
+                      Light Mode is enabled
+                    </>
+                  )}
+                </div>
+
+              </div>
+
+            </section>
+
+          ) : activePage === 'about' ? (
+
+            <AboutCredits />
+
+          ) : activePage === 'library' ? (
+
+            <SafetyLibrary />
+
+          ) : activePage === 'analyzer' ? (
 
             /* FRAUD ANALYZER PAGE */
 
@@ -512,9 +621,7 @@ function App() {
                   <button
                     className="analyze-button"
                     onClick={analyzeMessage}
-                    disabled={
-                      !analyzerText.trim() || isAnalyzing
-                    }
+                    disabled={!analyzerText.trim() || isAnalyzing}
                   >
                     {isAnalyzing
                       ? 'Analyzing...'
@@ -703,89 +810,90 @@ function App() {
 
                         <div className="markdown-content">
 
-                         {item.role === 'assistant' ? (
+                          {item.role === 'assistant' ? (
 
-  <>
-    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-      {item.content}
-    </ReactMarkdown>
+                            <>
 
-    {item.answerMode === 'knowledge_base_assisted' ? (
+                              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                {item.content}
+                              </ReactMarkdown>
 
-      <div className="source-panel">
+                              {item.answerMode === 'knowledge_base_assisted' ? (
 
-        <div className="source-status">
-          <ShieldCheck size={16} />
-          Official knowledge-base material retrieved
-        </div>
+                                <div className="source-panel">
 
-        {item.sources?.length > 0 && (
+                                  <div className="source-status">
+                                    <ShieldCheck size={16} />
+                                    Official knowledge-base material retrieved
+                                  </div>
 
-          <details className="source-details">
+                                  {item.sources?.length > 0 && (
 
-            <summary>
-              Sources & References ({item.sources.length})
-            </summary>
+                                    <details className="source-details">
 
-            <div className="source-list">
+                                      <summary>
+                                        Sources & References ({item.sources.length})
+                                      </summary>
 
-              {item.sources.map((source, sourceIndex) => (
+                                      <div className="source-list">
 
-                <div className="source-item" key={sourceIndex}>
+                                        {item.sources.map((source, sourceIndex) => (
 
-                  <strong>{source.organisation}</strong>
+                                          <div className="source-item" key={sourceIndex}>
 
-                  <p>{source.title}</p>
+                                            <strong>{source.organisation}</strong>
 
-                  <span>
-                    Page: {source.page}
-                  </span>
+                                            <p>{source.title}</p>
 
-                  {source.url && (
+                                            <span>
+                                              Page: {source.page}
+                                            </span>
 
-                    <a
-                      href={source.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      View official source ↗
-                    </a>
+                                            {source.url && (
 
-                  )}
+                                              <a
+                                                href={source.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                              >
+                                                View official source ↗
+                                              </a>
 
-                </div>
+                                            )}
 
-              ))}
+                                          </div>
 
-            </div>
+                                        ))}
 
-          </details>
+                                      </div>
 
-        )}
+                                    </details>
 
-        <p className="source-disclaimer">
-          Retrieved sources support this response but do not
-          independently verify every AI-generated statement.
-        </p>
+                                  )}
 
-      </div>
+                                  <p className="source-disclaimer">
+                                    Retrieved sources support this response but do not
+                                    independently verify every AI-generated statement.
+                                  </p>
 
-    ) : (
+                                </div>
 
-      <div className="source-panel general-guidance">
-        <Sparkles size={15} />
-        General AI guidance — not verified against the knowledge base.
-      </div>
+                              ) : (
 
-    )}
+                                <div className="source-panel general-guidance">
+                                  <Sparkles size={15} />
+                                  General AI guidance — not verified against the knowledge base.
+                                </div>
 
-  </>
+                              )}
 
-) : (
+                            </>
 
-  <p>{item.content}</p>
+                          ) : (
 
-)}
+                            <p>{item.content}</p>
+
+                          )}
 
                         </div>
 
@@ -843,10 +951,7 @@ function App() {
                     value={message}
                     onChange={e => setMessage(e.target.value)}
                     onKeyDown={e => {
-                      if (
-                        e.key === 'Enter' &&
-                        !e.shiftKey
-                      ) {
+                      if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault()
                         sendMessage()
                       }

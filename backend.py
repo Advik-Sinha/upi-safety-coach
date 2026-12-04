@@ -1,3 +1,4 @@
+
 import os
 from dotenv import load_dotenv
 from fastapi import FastAPI
@@ -12,7 +13,7 @@ load_dotenv()
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 if not API_KEY:
-   raise ValueError("OPENROUTER_API_KEY environment variable is missing.")
+    raise ValueError("OPENROUTER_API_KEY environment variable is missing.")
 
 # Initialize OpenRouter
 client = OpenAI(
@@ -23,7 +24,11 @@ client = OpenAI(
 # Create FastAPI application
 app = FastAPI(title="UPI Safety Coach API")
 
-# Allow React frontend to communicate with backend
+
+# =====================================================
+# CORS CONFIGURATION
+# =====================================================
+
 FRONTEND_URLS = os.getenv("FRONTEND_URL", "")
 
 allowed_origins = [
@@ -44,12 +49,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Request structure
+
+# =====================================================
+# CHAT REQUEST STRUCTURE
+# =====================================================
+
 class ChatRequest(BaseModel):
     message: str
     history: list = []
 
-# AI instructions
+
+# =====================================================
+# CHATBOT SYSTEM PROMPT
+# =====================================================
+
 SYSTEM_PROMPT = """
 You are UPI Safety Coach, an educational digital payment safety assistant.
 
@@ -78,6 +91,10 @@ Important safety rules:
 - Use ordinary Unicode text and standard Markdown only.
 """
 
+
+# =====================================================
+# MAIN CHATBOT ENDPOINT
+# =====================================================
 
 @app.post("/chat")
 def chat(request: ChatRequest):
@@ -166,9 +183,17 @@ GROUNDING RULES:
     }
 
 
+# =====================================================
+# FRAUD ANALYZER REQUEST STRUCTURE
+# =====================================================
+
 class AnalyzerRequest(BaseModel):
     message: str
 
+
+# =====================================================
+# FRAUD ANALYZER SYSTEM PROMPT
+# =====================================================
 
 ANALYZER_PROMPT = """
 You are the Fraud Message Analyzer inside UPI Safety Coach.
@@ -208,7 +233,6 @@ Safety rules:
   the bank immediately and calling 1930.
 - Be concise, calm, and educational.
 
-
 CUSTOMER LIABILITY ACCURACY:
 
 - Distinguish customer negligence from third-party breaches.
@@ -222,7 +246,6 @@ CUSTOMER LIABILITY ACCURACY:
 - Do not confuse sharing a PIN with an actual unauthorised
   transaction.
 
-
 FALSE POSITIVE PREVENTION:
 
 - Do not classify a message as HIGH RISK merely because it is unsolicited.
@@ -234,7 +257,6 @@ FALSE POSITIVE PREVENTION:
 - Do not assume that a message is genuine just because it resembles a legitimate notification.
 - When evidence is insufficient, use MEDIUM RISK or LOW RISK with an explicit uncertainty explanation.
 - Always recommend verifying transactions through the official banking application.
-
 
 RISK CALIBRATION:
 
@@ -253,22 +275,28 @@ Use when meaningful suspicious indicators exist but fraud is not established.
 
 HIGH RISK:
 Reserve for strong indicators such as credential theft attempts, deceptive payment requests, impersonation combined with suspicious instructions, or malicious links.
-
-
-
-
 """
 
 
+# =====================================================
+# FRAUD ANALYZER ENDPOINT
+# =====================================================
+
 @app.post("/analyze")
 def analyze_message(request: AnalyzerRequest):
+
     if not request.message.strip():
-        return {"analysis": "Please enter a message to analyze."}
+        return {
+            "analysis": "Please enter a message to analyze."
+        }
 
     response = client.chat.completions.create(
         model="openai/gpt-4o-mini",
         messages=[
-            {"role": "system", "content": ANALYZER_PROMPT},
+            {
+                "role": "system",
+                "content": ANALYZER_PROMPT
+            },
             {
                 "role": "user",
                 "content": "Analyze this untrusted message:\n\n"
@@ -280,3 +308,18 @@ def analyze_message(request: AnalyzerRequest):
     return {
         "analysis": response.choices[0].message.content
     }
+
+
+
+
+
+
+
+
+
+import requests
+
+@app.get("/debug-ip")
+def debug_ip():
+    response = requests.get("https://api.ipify.org", timeout=10)
+    return {"outbound_ip": response.text}
